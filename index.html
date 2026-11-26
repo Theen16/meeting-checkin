@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ระบบเช็คชื่อผู้เข้าประชุม</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js สำหรับสร้างกราฟ -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&display=swap');
+    body { font-family: 'Sarabun', sans-serif; background-color: #f3f4f6; }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background-color: #ffffff; }
+      .shadow-md, .shadow { box-shadow: none !important; }
+    }
+  </style>
+</head>
+<body class="text-gray-800">
+
+  <!-- Header -->
+  <header class="bg-blue-800 text-white shadow-md p-4 no-print">
+    <div class="max-w-6xl mx-auto flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
+      <div>
+        <h1 class="text-xl md:text-2xl font-bold"><i class="fa-solid fa-qrcode mr-2"></i>ระบบเช็คชื่อผู้เข้าประชุม</h1>
+        <p class="text-xs md:text-sm text-blue-200">ระบบป้องกันการสแกนแทนกัน (1 เครื่อง ต่อ 1 สิทธิ์)</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="toggleEditMeeting()" class="bg-amber-500 hover:bg-amber-600 text-white px-3 py-2 rounded-lg text-sm font-semibold shadow transition">
+          <i class="fa-solid fa-pen-to-square mr-1"></i> แก้ไขเรื่อง/วันที่
+        </button>
+        <button onclick="exportToCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-lg text-sm font-semibold shadow transition">
+          <i class="fa-solid fa-file-excel mr-1"></i> ส่งออก CSV
+        </button>
+        <button onclick="window.print()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-lg text-sm font-semibold shadow transition">
+          <i class="fa-solid fa-print mr-1"></i> พิมพ์รายงาน
+        </button>
+        <button onclick="fetchData()" class="bg-blue-600 hover:bg-blue-500 text-white px-3 py-2 rounded-lg text-sm font-semibold shadow transition">
+          <i class="fa-solid fa-rotate-right mr-1"></i> รีเฟรช
+        </button>
+        <button id="btnReset" onclick="resetAttendance()" class="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-lg text-sm font-semibold shadow transition">
+          <i class="fa-solid fa-trash-can mr-1"></i> ล้างข้อมูล
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto p-4 space-y-6">
+
+    <!-- แบนเนอร์แสดงเรื่องที่ประชุม และ วัน-เดือน-ปี -->
+    <section class="bg-white rounded-xl shadow-md p-5 border-l-8 border-blue-700">
+      <div id="meetingDisplayArea">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-blue-600 bg-blue-50 px-2.5 py-1 rounded">เรื่องที่ประชุม</span>
+            <h2 id="displayTopic" class="text-xl md:text-2xl font-bold text-gray-900 mt-1">กำลังโหลดข้อมูล...</h2>
+          </div>
+          <div class="bg-gray-50 px-4 py-2.5 rounded-lg border border-gray-200 flex items-center gap-2 text-gray-700 shrink-0">
+            <i class="fa-regular fa-calendar-days text-blue-600 text-lg"></i>
+            <div>
+              <p class="text-xs text-gray-500">วัน-เดือน-ปี ที่ประชุม</p>
+              <p id="displayDate" class="font-bold text-base md:text-lg tracking-wide">-</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ฟอร์มแก้ไขเรื่องที่ประชุมและวันที่ -->
+      <div id="meetingEditArea" class="hidden mt-4 pt-4 border-t border-gray-200 no-print">
+        <h3 class="text-sm font-bold text-amber-700 mb-3"><i class="fa-solid fa-gear mr-1"></i>ตั้งค่าหัวข้อและวันที่ประชุม (บันทึกลง Google Sheets)</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+          <div class="md:col-span-2">
+            <label class="block text-xs font-semibold text-gray-600 mb-1">พิมพ์ชื่อเรื่องที่ประชุม:</label>
+            <input type="text" id="inputTopic" placeholder="ระบุเรื่องที่ประชุม..." class="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">เลือกวัน เดือน ปี ที่ประชุม:</label>
+            <input type="date" id="inputDate" class="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 mt-3">
+          <button onclick="toggleEditMeeting()" class="px-4 py-1.5 rounded-lg text-sm bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold">ยกเลิก</button>
+          <button id="btnSaveMeeting" onclick="saveMeetingInfo()" class="px-4 py-1.5 rounded-lg text-sm bg-blue-700 hover:bg-blue-800 text-white font-semibold shadow">
+            <i class="fa-solid fa-floppy-disk mr-1"></i> บันทึกข้อมูลการประชุม
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ส่วนที่ 1: กล่องเช็คชื่อสำหรับผู้สแกน QR Code -->
+    <section class="bg-white rounded-xl shadow-md p-6 border-t-4 border-green-600 no-print">
+      <h2 class="text-lg font-bold mb-3 text-green-800"><i class="fa-solid fa-user-check mr-2"></i>ลงทะเบียนเข้าร่วมประชุม</h2>
+
+      <div id="device-warning" class="hidden bg-yellow-100 border-l-4 border-yellow-500 text-yellow-800 p-3 mb-4 rounded text-sm">
+        <!-- แจ้งเตือนเมื่อเครื่องนี้เคยสแกนไปแล้ว -->
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+        <div class="md:col-span-2">
+          <label class="block text-sm font-semibold mb-1">ค้นหาและเลือกรายชื่อของคุณ (ทั้งหมด 103 คน):</label>
+          <select id="userSelect" class="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-green-500 outline-none">
+            <option value="">-- กำลังโหลดรายชื่อ... --</option>
+          </select>
+        </div>
+        <div>
+          <button id="btnCheckIn" onclick="submitCheckIn()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 px-4 rounded-lg shadow transition">
+            <i class="fa-solid fa-check-circle mr-1"></i> ยืนยันเข้าประชุม
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ส่วนที่ 2: สรุปยอดและกราฟ -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="lg:col-span-2 grid grid-cols-2 sm:grid-cols-3 gap-4">
+        <div class="bg-white p-4 rounded-xl shadow border-l-4 border-gray-500">
+          <p class="text-sm text-gray-500">ผู้มีสิทธิ์ทั้งหมด</p>
+          <p id="stat-total" class="text-3xl font-bold text-gray-800">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow border-l-4 border-green-500">
+          <p class="text-sm text-gray-500">มาประชุม</p>
+          <p id="stat-present" class="text-3xl font-bold text-green-600">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow border-l-4 border-red-500">
+          <p class="text-sm text-gray-500">ขาดประชุม</p>
+          <p id="stat-absent" class="text-3xl font-bold text-red-600">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow border-l-4 border-yellow-500">
+          <p class="text-sm text-gray-500">ลากิจ</p>
+          <p id="stat-leave" class="text-3xl font-bold text-yellow-600">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow border-l-4 border-purple-500">
+          <p class="text-sm text-gray-500">ไปราชการ</p>
+          <p id="stat-official" class="text-3xl font-bold text-purple-600">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow border-l-4 border-indigo-500">
+          <p class="text-sm text-gray-500">ไปช่วยราชการ</p>
+          <p id="stat-assist" class="text-3xl font-bold text-indigo-600">0</p>
+        </div>
+      </div>
+
+      <!-- กราฟวงกลม -->
+      <div class="bg-white p-4 rounded-xl shadow flex flex-col items-center justify-center">
+        <h3 class="text-sm font-bold text-gray-600 mb-2">สัดส่วนการเข้าร่วมประชุม</h3>
+        <div class="w-48 h-48">
+          <canvas id="attendanceChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ส่วนที่ 3: ตารางรายชื่อและจัดการหมายเหตุ -->
+    <section class="bg-white rounded-xl shadow-md p-6">
+      <div class="flex flex-col md:flex-row justify-between items-center mb-4 gap-3 no-print">
+        <h2 class="text-lg font-bold text-gray-800"><i class="fa-solid fa-list-ul mr-2"></i>รายชื่อผู้เข้าร่วมประชุมทั้งหมด</h2>
+        <div class="flex gap-2 w-full md:w-auto">
+          <input type="text" id="searchInput" onkeyup="renderTable()" placeholder="ค้นหาชื่อ หรือ รหัส..." class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm w-full md:w-64">
+          <select id="filterStatus" onchange="renderTable()" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm">
+            <option value="ALL">ทุกสถานะ</option>
+            <option value="มาประชุม">มาประชุม</option>
+            <option value="ขาด">ขาด</option>
+            <option value="ลากิจ">ลากิจ</option>
+            <option value="ไปราชการ">ไปราชการ</option>
+            <option value="ไปช่วยราชการ">ไปช่วยราชการ</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-gray-100 border-b text-sm text-gray-600">
+              <th class="p-3">รหัส</th>
+              <th class="p-3">ชื่อ-นามสกุล</th>
+              <th class="p-3">สถานะปัจจุบัน</th>
+              <th class="p-3">เวลาสแกน</th>
+              <th class="p-3 no-print">เปลี่ยนสถานะ / หมายเหตุ (สำหรับเจ้าหน้าที่)</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y text-sm">
+            <tr><td colspan="5" class="p-4 text-center text-gray-500">กำลังโหลดข้อมูลจาก Google Sheets...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // ==========================================
+    // URL ของ Google Apps Script ที่ Deploy แล้ว
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwfTiur-AYZP-ZrCYntuXJaWUXMlCXxsyOVj4BgYU6ciqD3lVqU-PTfPBCfUvCiOMKW/exec";
+    // ==========================================
+
+    let allUsers = [];
+    let chartInstance = null;
+
+    // 1. สร้าง Device ID ประจำเครื่อง (ป้องกัน 1 เครื่องสแกนหลายชื่อ)
+    function getDeviceId() {
+      let devId = localStorage.getItem("meeting_device_id");
+      if (!devId) {
+        const rawFingerprint = navigator.userAgent + screen.width + screen.height + Intl.DateTimeFormat().resolvedOptions().timeZone;
+        devId = "DEV-" + btoa(unescape(encodeURIComponent(rawFingerprint))).substring(0, 12) + "-" + Math.floor(Math.random() * 100000);
+        localStorage.setItem("meeting_device_id", devId);
+      }
+      return devId;
+    }
+
+    const CURRENT_DEVICE_ID = getDeviceId();
+
+    // แปลงวันที่จาก YYYY-MM-DD (ค.ศ.) เป็น DD-MM-YYYY (พ.ศ.) เช่น 26-11-2569
+    function formatThaiDate(dateStr) {
+      if (!dateStr) return "ยังไม่ระบุวันที่";
+      const match = dateStr.toString().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (!match) return dateStr;
+      const yearBE = parseInt(match[1], 10) + 543;
+      const month = match[2].padStart(2, "0");
+      const day = match[3].padStart(2, "0");
+      return `${day}-${month}-${yearBE}`;
+    }
+
+    // เปิด-ปิดกล่องแก้ไขเรื่องที่ประชุม
+    function toggleEditMeeting() {
+      const editArea = document.getElementById("meetingEditArea");
+      editArea.classList.toggle("hidden");
+    }
+
+    // บันทึกเรื่องที่ประชุมและวันที่ลง Google Sheets
+    async function saveMeetingInfo() {
+      const topic = document.getElementById("inputTopic").value.trim();
+      const date = document.getElementById("inputDate").value;
+
+      if (!topic) {
+        alert("กรุณาพิมพ์ชื่อเรื่องที่ประชุม");
+        return;
+      }
+      if (!date) {
+        alert("กรุณาเลือกวัน เดือน ปี ที่ประชุม");
+        return;
+      }
+
+      const btn = document.getElementById("btnSaveMeeting");
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> กำลังบันทึก...';
+
+      try {
+        const response = await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "updateMeetingInfo",
+            topic: topic,
+            date: date
+          })
+        });
+        const result = await response.json();
+        alert(result.message);
+        if (result.status === "success") {
+          toggleEditMeeting();
+          fetchData();
+        }
+      } catch (error) {
+        alert("เกิดข้อผิดพลาดในการบันทึกข้อมูลการประชุม");
+        console.error(error);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1"></i> บันทึกข้อมูลการประชุม';
+      }
+    }
+
+    // ล้างข้อมูลการประชุมทั้งหมด (ยืนยัน 2 ขั้น)
+    async function resetAttendance() {
+      const step1 = confirm("⚠️ คำเตือน: ต้องการล้างข้อมูลการเช็คชื่อทั้งหมด (รีเซ็ตสถานะเป็น 'ขาด' และลบเวลา/รหัสเครื่อง) เพื่อเริ่มการประชุมรอบใหม่ใช่หรือไม่?");
+      if (!step1) return;
+
+      const step2 = confirm("ยืนยันอีกครั้ง: ข้อมูลการเช็คชื่อของรอบปัจจุบันจะถูกล้างใน Google Sheets กดตกลงเพื่อดำเนินการต่อ");
+      if (!step2) return;
+
+      const btn = document.getElementById("btnReset");
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> กำลังล้าง...';
+
+      try {
+        const response = await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "resetAttendance" })
+        });
+        const result = await response.json();
+        alert(result.message);
+        if (result.status === "success") {
+          localStorage.removeItem("meeting_device_id");
+          location.reload();
+        }
+      } catch (error) {
+        alert("เกิดข้อผิดพลาดในการล้างข้อมูล");
+        console.error(error);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-trash-can mr-1"></i> ล้างข้อมูล';
+      }
+    }
+
+    // ส่งออกรายงานเป็นไฟล์ CSV (เปิดใน Excel ได้)
+    function exportToCSV() {
+      if (!allUsers || allUsers.length === 0) {
+        alert("ไม่มีข้อมูลสำหรับส่งออก");
+        return;
+      }
+
+      const topic = document.getElementById("displayTopic").innerText || "";
+      const dateText = document.getElementById("displayDate").innerText || "";
+      const escapeCSV = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
+
+      const lines = [
+        [escapeCSV("เรื่องที่ประชุม"), escapeCSV(topic)].join(","),
+        [escapeCSV("วัน-เดือน-ปี ที่ประชุม"), escapeCSV(dateText)].join(","),
+        "",
+        ["รหัส", "ชื่อ-นามสกุล", "สถานะ", "เวลาสแกน"].map(escapeCSV).join(",")
+      ];
+
+      allUsers.forEach(u => {
+        lines.push([u.id, u.name, u.status, u.timestamp].map(escapeCSV).join(","));
+      });
+
+      const bom = "\uFEFF";
+      const blob = new Blob([bom + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `รายงานเช็คชื่อ_${dateText.replace(/[^0-9-]/g, "") || "ประชุม"}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    // 2. ดึงข้อมูลจาก Google Sheets
+    async function fetchData() {
+      try {
+        const response = await fetch(SCRIPT_URL);
+        const result = await response.json();
+        if (result.status === "success") {
+          allUsers = result.data || [];
+
+          if (result.meetingInfo) {
+            document.getElementById("displayTopic").innerText = result.meetingInfo.topic || "ประชุมประจำเดือน";
+            document.getElementById("displayDate").innerText = formatThaiDate(result.meetingInfo.date);
+            document.getElementById("inputTopic").value = result.meetingInfo.topic || "";
+            const dateMatch = (result.meetingInfo.date || "").toString().match(/^(\d{4}-\d{2}-\d{2})/);
+            document.getElementById("inputDate").value = dateMatch ? dateMatch[1] : "";
+          }
+
+          populateDropdown();
+          updateDashboard();
+          renderTable();
+          checkLocalDeviceStatus();
+        } else {
+          alert("เกิดข้อผิดพลาด: " + (result.message || "ไม่สามารถโหลดข้อมูลได้"));
+        }
+      } catch (error) {
+        alert("ไม่สามารถเชื่อมต่อ Google Sheets ได้ กรุณาตรวจสอบ URL ของ Apps Script");
+        console.error(error);
+      }
+    }
+
+    // ตรวจสอบว่าเครื่องนี้เคยสแกนให้ใครไปแล้วหรือยัง
+    function checkLocalDeviceStatus() {
+      const registeredUser = allUsers.find(u => u.deviceId === CURRENT_DEVICE_ID);
+      const warningBox = document.getElementById("device-warning");
+      const btnCheckIn = document.getElementById("btnCheckIn");
+      const userSelect = document.getElementById("userSelect");
+
+      if (registeredUser) {
+        warningBox.innerHTML = `<i class="fa-solid fa-lock mr-1"></i> โทรศัพท์เครื่องนี้ได้ลงทะเบียนเข้าประชุมในชื่อ <strong>${registeredUser.name}</strong> เรียบร้อยแล้ว (เวลา ${registeredUser.timestamp})`;
+        warningBox.classList.remove("hidden");
+        btnCheckIn.disabled = true;
+        btnCheckIn.classList.replace("bg-green-600", "bg-gray-400");
+        btnCheckIn.classList.remove("hover:bg-green-700");
+        btnCheckIn.innerText = "ลงทะเบียนแล้ว";
+        userSelect.value = registeredUser.id;
+        userSelect.disabled = true;
+      }
+    }
+
+    // 3. เติมรายชื่อลงใน Dropdown
+    function populateDropdown() {
+      const select = document.getElementById("userSelect");
+      select.innerHTML = '<option value="">-- กรุณาเลือกรายชื่อของคุณ --</option>';
+      allUsers.forEach(user => {
+        const option = document.createElement("option");
+        option.value = user.id;
+        option.textContent = `${user.id} - ${user.name} (${user.status})`;
+        select.appendChild(option);
+      });
+    }
+
+    // 4. ส่งข้อมูลเช็คชื่อ (สำหรับผู้สแกน)
+    async function submitCheckIn() {
+      const userId = document.getElementById("userSelect").value;
+      if (!userId) {
+        alert("กรุณาเลือกรายชื่อของคุณก่อนกดยืนยัน");
+        return;
+      }
+
+      const btn = document.getElementById("btnCheckIn");
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> กำลังบันทึก...';
+
+      await sendUpdateToSheet(userId, "มาประชุม", false);
+
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-check-circle mr-1"></i> ยืนยันเข้าประชุม';
+    }
+
+    // 5. เปลี่ยนสถานะหมายเหตุ (สำหรับเจ้าหน้าที่)
+    async function updateRemark(userId, newStatus) {
+      if (!confirm(`ยืนยันการเปลี่ยนสถานะเป็น "${newStatus}" ใช่หรือไม่?`)) {
+        renderTable();
+        return;
+      }
+      await sendUpdateToSheet(userId, newStatus, true);
+    }
+
+    // ฟังก์ชันกลางสำหรับส่ง POST ไปยัง Google Apps Script
+    async function sendUpdateToSheet(id, status, isAdmin) {
+      try {
+        const payload = {
+          id: id,
+          status: status,
+          deviceId: CURRENT_DEVICE_ID,
+          isAdmin: isAdmin
+        };
+
+        const response = await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+        alert(result.message);
+        fetchData();
+      } catch (error) {
+        alert("เกิดข้อผิดพลาดในการบันทึกข้อมูล");
+        console.error(error);
+      }
+    }
+
+    // 6. อัปเดตตัวเลขสรุปและกราฟ
+    function updateDashboard() {
+      const total = allUsers.length;
+      const present = allUsers.filter(u => u.status === "มาประชุม").length;
+      const absent = allUsers.filter(u => u.status === "ขาด").length;
+      const leave = allUsers.filter(u => u.status === "ลากิจ").length;
+      const official = allUsers.filter(u => u.status === "ไปราชการ").length;
+      const assist = allUsers.filter(u => u.status === "ไปช่วยราชการ").length;
+
+      document.getElementById("stat-total").innerText = total;
+      document.getElementById("stat-present").innerText = present;
+      document.getElementById("stat-absent").innerText = absent;
+      document.getElementById("stat-leave").innerText = leave;
+      document.getElementById("stat-official").innerText = official;
+      document.getElementById("stat-assist").innerText = assist;
+
+      const ctx = document.getElementById('attendanceChart').getContext('2d');
+      if (chartInstance) chartInstance.destroy();
+
+      chartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['มาประชุม', 'ขาด', 'ลากิจ', 'ไปราชการ', 'ไปช่วยราชการ'],
+          datasets: [{
+            data: [present, absent, leave, official, assist],
+            backgroundColor: ['#16a34a', '#dc2626', '#eab308', '#9333ea', '#4f46e5'],
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          }
+        }
+      });
+    }
+
+    // 7. แสดงข้อมูลในตาราง
+    function renderTable() {
+      const tbody = document.getElementById("tableBody");
+      const search = document.getElementById("searchInput").value.toLowerCase();
+      const filter = document.getElementById("filterStatus").value;
+
+      tbody.innerHTML = "";
+
+      const filtered = allUsers.filter(u => {
+        const matchSearch = u.name.toLowerCase().includes(search) || u.id.toLowerCase().includes(search);
+        const matchStatus = filter === "ALL" || u.status === filter;
+        return matchSearch && matchStatus;
+      });
+
+      filtered.forEach(user => {
+        let badgeColor = "bg-red-100 text-red-800";
+        if (user.status === "มาประชุม") badgeColor = "bg-green-100 text-green-800";
+        else if (user.status === "ลากิจ") badgeColor = "bg-yellow-100 text-yellow-800";
+        else if (user.status === "ไปราชการ") badgeColor = "bg-purple-100 text-purple-800";
+        else if (user.status === "ไปช่วยราชการ") badgeColor = "bg-indigo-100 text-indigo-800";
+
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-gray-50";
+        tr.innerHTML = `
+          <td class="p-3 font-mono text-gray-600">${user.id}</td>
+          <td class="p-3 font-semibold">${user.name}</td>
+          <td class="p-3"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${badgeColor}">${user.status}</span></td>
+          <td class="p-3 text-gray-500">${user.timestamp}</td>
+          <td class="p-3 no-print">
+            <select onchange="updateRemark('${user.id}', this.value)" class="border border-gray-300 rounded px-2 py-1 text-xs bg-white">
+              <option value="มาประชุม" ${user.status === 'มาประชุม' ? 'selected' : ''}>มาประชุม</option>
+              <option value="ขาด" ${user.status === 'ขาด' ? 'selected' : ''}>ขาด</option>
+              <option value="ลากิจ" ${user.status === 'ลากิจ' ? 'selected' : ''}>ลากิจ</option>
+              <option value="ไปราชการ" ${user.status === 'ไปราชการ' ? 'selected' : ''}>ไปราชการ</option>
+              <option value="ไปช่วยราชการ" ${user.status === 'ไปช่วยราชการ' ? 'selected' : ''}>ไปช่วยราชการ</option>
+            </select>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // โหลดข้อมูลทันทีเมื่อเปิดหน้าเว็บ
+    fetchData();
+  </script>
+</body>
+</html>
