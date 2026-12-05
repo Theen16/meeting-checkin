@@ -31,6 +31,9 @@
         <p class="text-xs md:text-sm text-blue-200">ระบบป้องกันการสแกนแทนกัน (1 เครื่อง ต่อ 1 สิทธิ์)</p>
       </div>
       <div class="flex flex-wrap gap-2">
+        <button onclick="showQRModal()" class="bg-sky-600 hover:bg-sky-700 text-white px-3 py-2 rounded-lg text-sm font-semibold shadow transition">
+          <i class="fa-solid fa-qrcode mr-1"></i> แสดง QR Code
+        </button>
         <button onclick="toggleEditMeeting()" class="bg-amber-500 hover:bg-amber-600 text-white px-3 py-2 rounded-lg text-sm font-semibold shadow transition">
           <i class="fa-solid fa-pen-to-square mr-1"></i> แก้ไขเรื่อง/วันที่
         </button>
@@ -96,13 +99,11 @@
     <section class="bg-white rounded-xl shadow-md p-6 border-t-4 border-green-600 no-print">
       <h2 class="text-lg font-bold mb-3 text-green-800"><i class="fa-solid fa-user-check mr-2"></i>ลงทะเบียนเข้าร่วมประชุม</h2>
 
-      <div id="device-warning" class="hidden bg-yellow-100 border-l-4 border-yellow-500 text-yellow-800 p-3 mb-4 rounded text-sm">
-        <!-- แจ้งเตือนเมื่อเครื่องนี้เคยสแกนไปแล้ว -->
-      </div>
+      <div id="device-warning" class="hidden bg-yellow-100 border-l-4 border-yellow-500 text-yellow-800 p-3 mb-4 rounded text-sm"></div>
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
         <div class="md:col-span-2">
-          <label class="block text-sm font-semibold mb-1">ค้นหาและเลือกรายชื่อของคุณ (ทั้งหมด 108 คน):</label>
+          <label id="userSelectLabel" class="block text-sm font-semibold mb-1">ค้นหาและเลือกรายชื่อของคุณ (ทั้งหมด 108 คน):</label>
           <select id="userSelect" class="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-green-500 outline-none">
             <option value="">-- กำลังโหลดรายชื่อ... --</option>
           </select>
@@ -117,30 +118,34 @@
 
     <!-- ส่วนที่ 2: สรุปยอดและกราฟ -->
     <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div class="lg:col-span-2 grid grid-cols-2 sm:grid-cols-3 gap-4">
+      <div class="lg:col-span-2 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
         <div class="bg-white p-4 rounded-xl shadow border-l-4 border-gray-500">
-          <p class="text-sm text-gray-500">ผู้มีสิทธิ์ทั้งหมด</p>
-          <p id="stat-total" class="text-3xl font-bold text-gray-800">0</p>
+          <p class="text-xs sm:text-sm text-gray-500">ผู้มีสิทธิ์ทั้งหมด</p>
+          <p id="stat-total" class="text-2xl sm:text-3xl font-bold text-gray-800">0</p>
         </div>
         <div class="bg-white p-4 rounded-xl shadow border-l-4 border-green-500">
-          <p class="text-sm text-gray-500">มาประชุม</p>
-          <p id="stat-present" class="text-3xl font-bold text-green-600">0</p>
+          <p class="text-xs sm:text-sm text-gray-500">มาประชุม</p>
+          <p id="stat-present" class="text-2xl sm:text-3xl font-bold text-green-600">0</p>
         </div>
         <div class="bg-white p-4 rounded-xl shadow border-l-4 border-red-500">
-          <p class="text-sm text-gray-500">ขาดประชุม</p>
-          <p id="stat-absent" class="text-3xl font-bold text-red-600">0</p>
+          <p class="text-xs sm:text-sm text-gray-500">ขาด</p>
+          <p id="stat-absent" class="text-2xl sm:text-3xl font-bold text-red-600">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow border-l-4 border-sky-500">
+          <p class="text-xs sm:text-sm text-gray-500">ปฏิบัติหน้าที่ (ว4)</p>
+          <p id="stat-duty" class="text-2xl sm:text-3xl font-bold text-sky-600">0</p>
         </div>
         <div class="bg-white p-4 rounded-xl shadow border-l-4 border-yellow-500">
-          <p class="text-sm text-gray-500">ลากิจ</p>
-          <p id="stat-leave" class="text-3xl font-bold text-yellow-600">0</p>
+          <p class="text-xs sm:text-sm text-gray-500">ลา</p>
+          <p id="stat-leave" class="text-2xl sm:text-3xl font-bold text-yellow-600">0</p>
         </div>
         <div class="bg-white p-4 rounded-xl shadow border-l-4 border-purple-500">
-          <p class="text-sm text-gray-500">ไปราชการ</p>
-          <p id="stat-official" class="text-3xl font-bold text-purple-600">0</p>
+          <p class="text-xs sm:text-sm text-gray-500">ไปราชการ</p>
+          <p id="stat-official" class="text-2xl sm:text-3xl font-bold text-purple-600">0</p>
         </div>
         <div class="bg-white p-4 rounded-xl shadow border-l-4 border-indigo-500">
-          <p class="text-sm text-gray-500">ไปช่วยราชการ</p>
-          <p id="stat-assist" class="text-3xl font-bold text-indigo-600">0</p>
+          <p class="text-xs sm:text-sm text-gray-500">ไปช่วยราชการ</p>
+          <p id="stat-assist" class="text-2xl sm:text-3xl font-bold text-indigo-600">0</p>
         </div>
       </div>
 
@@ -153,9 +158,31 @@
       </div>
     </section>
 
-    <!-- ส่วนที่ 3: ตารางรายชื่อและจัดการหมายเหตุ -->
-    <section class="bg-white rounded-xl shadow-md p-6">
-      <div class="flex flex-col md:flex-row justify-between items-center mb-4 gap-3 no-print">
+    <!-- ส่วนที่ 3: เพิ่ม/ลดจำนวนคน และ ตารางรายชื่อ -->
+    <section class="bg-white rounded-xl shadow-md p-6 space-y-4">
+      <!-- กล่องเพิ่มผู้เข้าร่วมประชุมสำหรับเจ้าหน้าที่ -->
+      <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-4 no-print">
+        <h3 class="text-sm font-bold text-blue-900 mb-2">
+          <i class="fa-solid fa-user-plus mr-1"></i> เพิ่มผู้เข้าร่วมประชุม (สำหรับเจ้าหน้าที่)
+        </h3>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">รหัส/ลำดับ (เว้นว่างให้รันต่ออัตโนมัติ):</label>
+            <input type="text" id="newMemberId" placeholder="เช่น 109" class="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-gray-600 mb-1">ชื่อ-นามสกุลผู้เข้าร่วมประชุม:</label>
+            <input type="text" id="newMemberName" placeholder="ระบุยศ/คำนำหน้า ชื่อ-นามสกุล..." class="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+          </div>
+          <div>
+            <button id="btnAddMember" onclick="addMember()" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-1.5 px-4 rounded-lg text-sm shadow transition">
+              <i class="fa-solid fa-plus mr-1"></i> เพิ่มรายชื่อ
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-col md:flex-row justify-between items-center gap-3 no-print">
         <h2 class="text-lg font-bold text-gray-800"><i class="fa-solid fa-list-ul mr-2"></i>รายชื่อผู้เข้าร่วมประชุมทั้งหมด</h2>
         <div class="flex gap-2 w-full md:w-auto">
           <input type="text" id="searchInput" onkeyup="renderTable()" placeholder="ค้นหาชื่อ หรือ รหัส..." class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm w-full md:w-64">
@@ -163,7 +190,8 @@
             <option value="ALL">ทุกสถานะ</option>
             <option value="มาประชุม">มาประชุม</option>
             <option value="ขาด">ขาด</option>
-            <option value="ลากิจ">ลากิจ</option>
+            <option value="ปฏิบัติหน้าที่ (ว4)">ปฏิบัติหน้าที่ (ว4)</option>
+            <option value="ลา">ลา</option>
             <option value="ไปราชการ">ไปราชการ</option>
             <option value="ไปช่วยราชการ">ไปช่วยราชการ</option>
           </select>
@@ -179,10 +207,11 @@
               <th class="p-3">สถานะปัจจุบัน</th>
               <th class="p-3">เวลาสแกน</th>
               <th class="p-3 no-print">เปลี่ยนสถานะ / หมายเหตุ (สำหรับเจ้าหน้าที่)</th>
+              <th class="p-3 no-print text-center">ลบรายชื่อ</th>
             </tr>
           </thead>
           <tbody id="tableBody" class="divide-y text-sm">
-            <tr><td colspan="5" class="p-4 text-center text-gray-500">กำลังโหลดข้อมูลจาก Google Sheets...</td></tr>
+            <tr><td colspan="6" class="p-4 text-center text-gray-500">กำลังโหลดข้อมูลจาก Google Sheets...</td></tr>
           </tbody>
         </table>
       </div>
@@ -190,16 +219,30 @@
 
   </main>
 
+  <!-- Modal แสดง QR Code สำหรับขึ้นจอหน้าห้องประชุม -->
+  <div id="qrModal" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 text-center space-y-4">
+      <h3 class="text-lg font-bold text-gray-800">สแกน QR Code เพื่อเช็คชื่อ</h3>
+      <p id="qrTopicText" class="text-sm text-blue-700 font-semibold"></p>
+      <div class="flex justify-center">
+        <img id="qrImage" src="" alt="QR Code" class="w-60 h-60 border rounded-lg p-2">
+      </div>
+      <p class="text-xs text-gray-500">1 เครื่อง ต่อ 1 สิทธิ์ (ป้องกันการสแกนแทนกัน)</p>
+      <button onclick="document.getElementById('qrModal').classList.add('hidden')" class="w-full bg-gray-800 hover:bg-gray-900 text-white py-2 rounded-lg font-semibold text-sm">
+        ปิดหน้าต่าง
+      </button>
+    </div>
+  </div>
+
   <script>
     // ==========================================
     // URL ของ Google Apps Script ที่ Deploy แล้ว
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwfTiur-AYZP-ZrCYntuXJaWUXMlCXxsyOVj4BgYU6ciqD3lVqU-PTfPBCfUvCiOMKW/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwJ2k93lUQiRfkyR0rlj06DEHIFt04YTmWh559HqtsKEvQKthcD-kMjWiOwafSXPsQP/exec";
     // ==========================================
 
     let allUsers = [];
     let chartInstance = null;
 
-    // 1. สร้าง Device ID ประจำเครื่อง (ป้องกัน 1 เครื่องสแกนหลายชื่อ)
     function getDeviceId() {
       let devId = localStorage.getItem("meeting_device_id");
       if (!devId) {
@@ -223,13 +266,18 @@
       return `${day}-${month}-${yearBE}`;
     }
 
-    // เปิด-ปิดกล่องแก้ไขเรื่องที่ประชุม
+    function showQRModal() {
+      const currentUrl = encodeURIComponent(window.location.href);
+      document.getElementById("qrImage").src = `https://quickchart.io/qr?text=${currentUrl}&size=300&margin=2`;
+      document.getElementById("qrTopicText").innerText = document.getElementById("displayTopic").innerText;
+      document.getElementById("qrModal").classList.remove("hidden");
+    }
+
     function toggleEditMeeting() {
       const editArea = document.getElementById("meetingEditArea");
       editArea.classList.toggle("hidden");
     }
 
-    // บันทึกเรื่องที่ประชุมและวันที่ลง Google Sheets
     async function saveMeetingInfo() {
       const topic = document.getElementById("inputTopic").value.trim();
       const date = document.getElementById("inputDate").value;
@@ -271,7 +319,70 @@
       }
     }
 
-    // ล้างข้อมูลการประชุมทั้งหมด (ยืนยัน 2 ขั้น)
+    async function addMember() {
+      const idInput = document.getElementById("newMemberId");
+      const nameInput = document.getElementById("newMemberName");
+      const id = idInput.value.trim();
+      const name = nameInput.value.trim();
+
+      if (!name) {
+        alert("กรุณาระบุชื่อ-นามสกุลผู้เข้าร่วมประชุม");
+        nameInput.focus();
+        return;
+      }
+
+      const btn = document.getElementById("btnAddMember");
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> กำลังเพิ่ม...';
+
+      try {
+        const response = await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "addMember",
+            id: id,
+            name: name
+          })
+        });
+        const result = await response.json();
+        alert(result.message);
+        if (result.status === "success") {
+          idInput.value = "";
+          nameInput.value = "";
+          fetchData();
+        }
+      } catch (error) {
+        alert("เกิดข้อผิดพลาดในการเพิ่มรายชื่อ");
+        console.error(error);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-plus mr-1"></i> เพิ่มรายชื่อ';
+      }
+    }
+
+    async function deleteMember(userId, userName) {
+      const ok = confirm(`ยืนยันการลบรายชื่อ "${userId} - ${userName}" ออกจากระบบใช่หรือไม่?\n(ข้อมูลแถวนี้จะถูกลบออกจาก Google Sheets)`);
+      if (!ok) return;
+
+      try {
+        const response = await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "deleteMember",
+            id: userId
+          })
+        });
+        const result = await response.json();
+        alert(result.message);
+        if (result.status === "success") {
+          fetchData();
+        }
+      } catch (error) {
+        alert("เกิดข้อผิดพลาดในการลบรายชื่อ");
+        console.error(error);
+      }
+    }
+
     async function resetAttendance() {
       const step1 = confirm("⚠️ คำเตือน: ต้องการล้างข้อมูลการเช็คชื่อทั้งหมด (รีเซ็ตสถานะเป็น 'ขาด' และลบเวลา/รหัสเครื่อง) เพื่อเริ่มการประชุมรอบใหม่ใช่หรือไม่?");
       if (!step1) return;
@@ -303,7 +414,6 @@
       }
     }
 
-    // ส่งออกรายงานเป็นไฟล์ CSV (เปิดใน Excel ได้)
     function exportToCSV() {
       if (!allUsers || allUsers.length === 0) {
         alert("ไม่มีข้อมูลสำหรับส่งออก");
@@ -337,13 +447,13 @@
       URL.revokeObjectURL(url);
     }
 
-    // 2. ดึงข้อมูลจาก Google Sheets
     async function fetchData() {
       try {
         const response = await fetch(SCRIPT_URL);
         const result = await response.json();
         if (result.status === "success") {
           allUsers = result.data || [];
+          document.getElementById("userSelectLabel").innerText = `ค้นหาและเลือกรายชื่อของคุณ (ทั้งหมด ${allUsers.length} คน):`;
 
           if (result.meetingInfo) {
             document.getElementById("displayTopic").innerText = result.meetingInfo.topic || "ประชุมประจำเดือน";
@@ -366,7 +476,6 @@
       }
     }
 
-    // ตรวจสอบว่าเครื่องนี้เคยสแกนให้ใครไปแล้วหรือยัง
     function checkLocalDeviceStatus() {
       const registeredUser = allUsers.find(u => u.deviceId === CURRENT_DEVICE_ID);
       const warningBox = document.getElementById("device-warning");
@@ -385,7 +494,6 @@
       }
     }
 
-    // 3. เติมรายชื่อลงใน Dropdown
     function populateDropdown() {
       const select = document.getElementById("userSelect");
       select.innerHTML = '<option value="">-- กรุณาเลือกรายชื่อของคุณ --</option>';
@@ -397,7 +505,6 @@
       });
     }
 
-    // 4. ส่งข้อมูลเช็คชื่อ (สำหรับผู้สแกน)
     async function submitCheckIn() {
       const userId = document.getElementById("userSelect").value;
       if (!userId) {
@@ -415,7 +522,6 @@
       btn.innerHTML = '<i class="fa-solid fa-check-circle mr-1"></i> ยืนยันเข้าประชุม';
     }
 
-    // 5. เปลี่ยนสถานะหมายเหตุ (สำหรับเจ้าหน้าที่)
     async function updateRemark(userId, newStatus) {
       if (!confirm(`ยืนยันการเปลี่ยนสถานะเป็น "${newStatus}" ใช่หรือไม่?`)) {
         renderTable();
@@ -424,7 +530,6 @@
       await sendUpdateToSheet(userId, newStatus, true);
     }
 
-    // ฟังก์ชันกลางสำหรับส่ง POST ไปยัง Google Apps Script
     async function sendUpdateToSheet(id, status, isAdmin) {
       try {
         const payload = {
@@ -448,18 +553,19 @@
       }
     }
 
-    // 6. อัปเดตตัวเลขสรุปและกราฟ
     function updateDashboard() {
       const total = allUsers.length;
       const present = allUsers.filter(u => u.status === "มาประชุม").length;
       const absent = allUsers.filter(u => u.status === "ขาด").length;
-      const leave = allUsers.filter(u => u.status === "ลากิจ").length;
+      const duty = allUsers.filter(u => u.status === "ปฏิบัติหน้าที่ (ว4)").length;
+      const leave = allUsers.filter(u => u.status === "ลา" || u.status === "ลากิจ").length;
       const official = allUsers.filter(u => u.status === "ไปราชการ").length;
       const assist = allUsers.filter(u => u.status === "ไปช่วยราชการ").length;
 
       document.getElementById("stat-total").innerText = total;
       document.getElementById("stat-present").innerText = present;
       document.getElementById("stat-absent").innerText = absent;
+      document.getElementById("stat-duty").innerText = duty;
       document.getElementById("stat-leave").innerText = leave;
       document.getElementById("stat-official").innerText = official;
       document.getElementById("stat-assist").innerText = assist;
@@ -470,10 +576,10 @@
       chartInstance = new Chart(ctx, {
         type: 'doughnut',
         data: {
-          labels: ['มาประชุม', 'ขาด', 'ลากิจ', 'ไปราชการ', 'ไปช่วยราชการ'],
+          labels: ['มาประชุม', 'ขาด', 'ปฏิบัติหน้าที่ (ว4)', 'ลา', 'ไปราชการ', 'ไปช่วยราชการ'],
           datasets: [{
-            data: [present, absent, leave, official, assist],
-            backgroundColor: ['#16a34a', '#dc2626', '#eab308', '#9333ea', '#4f46e5'],
+            data: [present, absent, duty, leave, official, assist],
+            backgroundColor: ['#16a34a', '#dc2626', '#0284c7', '#eab308', '#9333ea', '#4f46e5'],
             borderWidth: 1
           }]
         },
@@ -487,7 +593,6 @@
       });
     }
 
-    // 7. แสดงข้อมูลในตาราง
     function renderTable() {
       const tbody = document.getElementById("tableBody");
       const search = document.getElementById("searchInput").value.toLowerCase();
@@ -497,39 +602,48 @@
 
       const filtered = allUsers.filter(u => {
         const matchSearch = u.name.toLowerCase().includes(search) || u.id.toLowerCase().includes(search);
-        const matchStatus = filter === "ALL" || u.status === filter;
+        const normalizedStatus = u.status === "ลากิจ" ? "ลา" : u.status;
+        const matchStatus = filter === "ALL" || normalizedStatus === filter;
         return matchSearch && matchStatus;
       });
 
       filtered.forEach(user => {
+        const currentStatus = user.status === "ลากิจ" ? "ลา" : user.status;
         let badgeColor = "bg-red-100 text-red-800";
-        if (user.status === "มาประชุม") badgeColor = "bg-green-100 text-green-800";
-        else if (user.status === "ลากิจ") badgeColor = "bg-yellow-100 text-yellow-800";
-        else if (user.status === "ไปราชการ") badgeColor = "bg-purple-100 text-purple-800";
-        else if (user.status === "ไปช่วยราชการ") badgeColor = "bg-indigo-100 text-indigo-800";
+        if (currentStatus === "มาประชุม") badgeColor = "bg-green-100 text-green-800";
+        else if (currentStatus === "ปฏิบัติหน้าที่ (ว4)") badgeColor = "bg-sky-100 text-sky-800";
+        else if (currentStatus === "ลา") badgeColor = "bg-yellow-100 text-yellow-800";
+        else if (currentStatus === "ไปราชการ") badgeColor = "bg-purple-100 text-purple-800";
+        else if (currentStatus === "ไปช่วยราชการ") badgeColor = "bg-indigo-100 text-indigo-800";
 
+        const safeName = String(user.name || "").replace(/'/g, "\\'");
         const tr = document.createElement("tr");
         tr.className = "hover:bg-gray-50";
         tr.innerHTML = `
           <td class="p-3 font-mono text-gray-600">${user.id}</td>
           <td class="p-3 font-semibold">${user.name}</td>
-          <td class="p-3"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${badgeColor}">${user.status}</span></td>
+          <td class="p-3"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${badgeColor}">${currentStatus}</span></td>
           <td class="p-3 text-gray-500">${user.timestamp}</td>
           <td class="p-3 no-print">
             <select onchange="updateRemark('${user.id}', this.value)" class="border border-gray-300 rounded px-2 py-1 text-xs bg-white">
-              <option value="มาประชุม" ${user.status === 'มาประชุม' ? 'selected' : ''}>มาประชุม</option>
-              <option value="ขาด" ${user.status === 'ขาด' ? 'selected' : ''}>ขาด</option>
-              <option value="ลากิจ" ${user.status === 'ลากิจ' ? 'selected' : ''}>ลากิจ</option>
-              <option value="ไปราชการ" ${user.status === 'ไปราชการ' ? 'selected' : ''}>ไปราชการ</option>
-              <option value="ไปช่วยราชการ" ${user.status === 'ไปช่วยราชการ' ? 'selected' : ''}>ไปช่วยราชการ</option>
+              <option value="มาประชุม" ${currentStatus === 'มาประชุม' ? 'selected' : ''}>มาประชุม</option>
+              <option value="ขาด" ${currentStatus === 'ขาด' ? 'selected' : ''}>ขาด</option>
+              <option value="ปฏิบัติหน้าที่ (ว4)" ${currentStatus === 'ปฏิบัติหน้าที่ (ว4)' ? 'selected' : ''}>ปฏิบัติหน้าที่ (ว4)</option>
+              <option value="ลา" ${currentStatus === 'ลา' ? 'selected' : ''}>ลา</option>
+              <option value="ไปราชการ" ${currentStatus === 'ไปราชการ' ? 'selected' : ''}>ไปราชการ</option>
+              <option value="ไปช่วยราชการ" ${currentStatus === 'ไปช่วยราชการ' ? 'selected' : ''}>ไปช่วยราชการ</option>
             </select>
+          </td>
+          <td class="p-3 no-print text-center">
+            <button onclick="deleteMember('${user.id}', '${safeName}')" title="ลบรายชื่อนี้" class="text-red-600 hover:text-red-800 hover:bg-red-50 px-2 py-1 rounded transition text-xs font-semibold">
+              <i class="fa-solid fa-user-minus"></i> ลบ
+            </button>
           </td>
         `;
         tbody.appendChild(tr);
       });
     }
 
-    // โหลดข้อมูลทันทีเมื่อเปิดหน้าเว็บ
     fetchData();
   </script>
 </body>
